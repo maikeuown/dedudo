@@ -5,7 +5,7 @@ export default class Tree {
         this.width = (42 + Math.random() * 18) * size;
         this.fullHeight = (88 + Math.random() * 28) * size;
 
-        // Anchor bottom to ground
+        // Anchor bottom to ground - ensure tree sits correctly on GROUND_Y
         this.y = groundY - this.fullHeight;
 
         this.hp = 3 + Math.floor(size * 2.2);
@@ -13,11 +13,25 @@ export default class Tree {
         this.isChopped = false;
         this.chopTimer = 0;
 
-        // Tree variety
-        this.hasFruit = Math.random() < 0.35;           // 35% chance of fruit tree
-        this.leafColor = this.hasFruit 
-            ? ['#2e7d32', '#1e6b2a', '#43a047'][Math.floor(Math.random()*3)]
-            : ['#1e7d2e', '#2a8f3a', '#3ba84a'][Math.floor(Math.random()*3)];
+        // Tree variety - more types
+        const treeType = Math.random();
+        this.hasFruit = treeType < 0.25;           // 25% fruit trees
+        this.isPine = treeType >= 0.25 && treeType < 0.45;  // 20% pine trees
+        this.isWillow = treeType >= 0.85;          // 15% willow trees
+        
+        // Leaf colors based on type
+        if (this.isPine) {
+            this.leafColor = ['#1b5e20', '#2e7d32', '#388e3c'][Math.floor(Math.random()*3)];
+        } else if (this.isWillow) {
+            this.leafColor = ['#689f38', '#7cb342', '#8bc34a'][Math.floor(Math.random()*3)];
+        } else if (this.hasFruit) {
+            this.leafColor = ['#2e7d32', '#1e6b2a', '#43a047'][Math.floor(Math.random()*3)];
+        } else {
+            this.leafColor = ['#1e7d2e', '#2a8f3a', '#3ba84a', '#4caf50'][Math.floor(Math.random()*4)];
+        }
+        
+        // Slight trunk variation
+        this.trunkColor = ['#5d4037', '#6d4c41', '#795548', '#8d6e63'][Math.floor(Math.random()*4)];
     }
 
     update(dt) {
@@ -41,8 +55,20 @@ export default class Tree {
         ctx.save();
         const shake = this.chopTimer > 0 ? Math.sin(Date.now() * 0.05) * 3.5 : 0;
 
+        if (this.isPine) {
+            this._drawPineTree(ctx, shake);
+        } else if (this.isWillow) {
+            this._drawWillowTree(ctx, shake);
+        } else {
+            this._drawNormalTree(ctx, shake);
+        }
+
+        ctx.restore();
+    }
+
+    _drawNormalTree(ctx, shake) {
         // Trunk
-        ctx.fillStyle = '#8B5A2B';
+        ctx.fillStyle = this.trunkColor || '#8B5A2B';
         ctx.fillRect(
             this.x + this.width * 0.42 + shake, 
             this.y + this.fullHeight * 0.56, 
@@ -50,18 +76,16 @@ export default class Tree {
             this.fullHeight * 0.44
         );
 
-        // Leaves
+        // Leaves - layered circles
         ctx.fillStyle = this.leafColor;
         ctx.beginPath();
         ctx.arc(this.x + this.width / 2 + shake, this.y + this.fullHeight * 0.42, this.width * 0.51, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = this.hasFruit ? '#e67e22' : this.leafColor;
         ctx.beginPath();
         ctx.arc(this.x + this.width / 2 + shake, this.y + this.fullHeight * 0.26, this.width * 0.44, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = this.leafColor;
         ctx.beginPath();
         ctx.arc(this.x + this.width / 2 + shake, this.y + this.fullHeight * 0.13, this.width * 0.37, 0, Math.PI * 2);
         ctx.fill();
@@ -69,12 +93,105 @@ export default class Tree {
         // Fruit (only on fruit trees)
         if (this.hasFruit) {
             ctx.fillStyle = '#e74c3c';
+            for (let i = 0; i < 4; i++) {
+                const fx = this.x + this.width * (0.3 + Math.random() * 0.4);
+                const fy = this.y + this.fullHeight * (0.25 + Math.random() * 0.25);
+                ctx.beginPath();
+                ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    _drawPineTree(ctx, shake) {
+        // Trunk
+        ctx.fillStyle = this.trunkColor || '#5d4037';
+        ctx.fillRect(
+            this.x + this.width * 0.44 + shake, 
+            this.y + this.fullHeight * 0.65, 
+            this.width * 0.12, 
+            this.fullHeight * 0.35
+        );
+
+        // Pine foliage - triangular layers
+        ctx.fillStyle = this.leafColor;
+        
+        // Bottom layer
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.25);
+        ctx.lineTo(this.x + this.width * 0.15, this.y + this.fullHeight * 0.55);
+        ctx.lineTo(this.x + this.width * 0.85, this.y + this.fullHeight * 0.55);
+        ctx.closePath();
+        ctx.fill();
+
+        // Middle layer
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.15);
+        ctx.lineTo(this.x + this.width * 0.2, this.y + this.fullHeight * 0.42);
+        ctx.lineTo(this.x + this.width * 0.8, this.y + this.fullHeight * 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top layer
+        ctx.beginPath();
+        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.05);
+        ctx.lineTo(this.x + this.width * 0.25, this.y + this.fullHeight * 0.3);
+        ctx.lineTo(this.x + this.width * 0.75, this.y + this.fullHeight * 0.3);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    _drawWillowTree(ctx, shake) {
+        // Trunk - slightly curved look
+        ctx.fillStyle = this.trunkColor || '#6d4c41';
+        ctx.fillRect(
+            this.x + this.width * 0.4 + shake, 
+            this.y + this.fullHeight * 0.5, 
+            this.width * 0.2, 
+            this.fullHeight * 0.5
+        );
+
+        // Willow canopy - drooping shape
+        ctx.fillStyle = this.leafColor;
+        ctx.beginPath();
+        ctx.ellipse(
+            this.x + this.width / 2 + shake, 
+            this.y + this.fullHeight * 0.35, 
+            this.width * 0.55, 
+            this.fullHeight * 0.35, 
+            0, 0, Math.PI * 2
+        );
+        ctx.fill();
+
+        // Drooping branches
+        ctx.strokeStyle = this.leafColor;
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 5; i++) {
+            const bx = this.x + this.width * (0.25 + i * 0.125) + shake;
             ctx.beginPath();
-            ctx.arc(this.x + this.width * 0.35, this.y + this.fullHeight * 0.32, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(this.x + this.width * 0.68, this.y + this.fullHeight * 0.38, 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(bx, this.y + this.fullHeight * 0.45);
+            ctx.quadraticCurveTo(
+                bx + (i - 2) * 3, 
+                this.y + this.fullHeight * 0.6,
+                bx + (i - 2) * 5, 
+                this.y + this.fullHeight * 0.75
+            );
+            ctx.stroke();
+        }
+    }
+
+    draw(ctx) {
+        if (this.isChopped) return;
+
+        ctx.save();
+        const shake = this.chopTimer > 0 ? Math.sin(Date.now() * 0.05) * 3.5 : 0;
+
+        if (this.isPine) {
+            this._drawPineTree(ctx, shake);
+        } else if (this.isWillow) {
+            this._drawWillowTree(ctx, shake);
+        } else {
+            this._drawNormalTree(ctx, shake);
         }
 
         // HP bar when damaged
