@@ -90,12 +90,16 @@ export default class Tree {
         ctx.arc(this.x + this.width / 2 + shake, this.y + this.fullHeight * 0.13, this.width * 0.37, 0, Math.PI * 2);
         ctx.fill();
 
-        // Fruit (only on fruit trees)
+        // Fruit (only on fruit trees) - fixed positions, not random each frame
         if (this.hasFruit) {
             ctx.fillStyle = '#e74c3c';
-            for (let i = 0; i < 4; i++) {
-                const fx = this.x + this.width * (0.3 + Math.random() * 0.4);
-                const fy = this.y + this.fullHeight * (0.25 + Math.random() * 0.25);
+            const fruitPositions = [
+                { x: 0.35, y: 0.30 }, { x: 0.65, y: 0.28 },
+                { x: 0.45, y: 0.45 }, { x: 0.55, y: 0.38 }
+            ];
+            for (const pos of fruitPositions) {
+                const fx = this.x + this.width * pos.x;
+                const fy = this.y + this.fullHeight * pos.y;
                 ctx.beginPath();
                 ctx.arc(fx, fy, 5, 0, Math.PI * 2);
                 ctx.fill();
@@ -104,39 +108,42 @@ export default class Tree {
     }
 
     _drawPineTree(ctx, shake) {
+        const trunkX = this.x + this.width * 0.44 + shake;
+        const trunkY = this.y + this.fullHeight * 0.65;
+        const trunkW = this.width * 0.12;
+        const trunkH = this.fullHeight * 0.35;
+        
         // Trunk
         ctx.fillStyle = this.trunkColor || '#5d4037';
-        ctx.fillRect(
-            this.x + this.width * 0.44 + shake, 
-            this.y + this.fullHeight * 0.65, 
-            this.width * 0.12, 
-            this.fullHeight * 0.35
-        );
+        ctx.fillRect(trunkX, trunkY, trunkW, trunkH);
 
-        // Pine foliage - triangular layers
+        // Pine foliage - triangular layers (anchored to trunk top)
         ctx.fillStyle = this.leafColor;
         
-        // Bottom layer
+        const centerX = trunkX + trunkW / 2;
+        const topY = trunkY; // Start foliage at top of trunk
+        
+        // Bottom layer (widest, lowest)
         ctx.beginPath();
-        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.25);
-        ctx.lineTo(this.x + this.width * 0.15, this.y + this.fullHeight * 0.55);
-        ctx.lineTo(this.x + this.width * 0.85, this.y + this.fullHeight * 0.55);
+        ctx.moveTo(centerX, topY - this.fullHeight * 0.15);
+        ctx.lineTo(centerX - this.width * 0.35, topY + this.fullHeight * 0.25);
+        ctx.lineTo(centerX + this.width * 0.35, topY + this.fullHeight * 0.25);
         ctx.closePath();
         ctx.fill();
 
         // Middle layer
         ctx.beginPath();
-        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.15);
-        ctx.lineTo(this.x + this.width * 0.2, this.y + this.fullHeight * 0.42);
-        ctx.lineTo(this.x + this.width * 0.8, this.y + this.fullHeight * 0.42);
+        ctx.moveTo(centerX, topY - this.fullHeight * 0.35);
+        ctx.lineTo(centerX - this.width * 0.28, topY + this.fullHeight * 0.08);
+        ctx.lineTo(centerX + this.width * 0.28, topY + this.fullHeight * 0.08);
         ctx.closePath();
         ctx.fill();
 
-        // Top layer
+        // Top layer (smallest, highest)
         ctx.beginPath();
-        ctx.moveTo(this.x + this.width * 0.5 + shake, this.y + this.fullHeight * 0.05);
-        ctx.lineTo(this.x + this.width * 0.25, this.y + this.fullHeight * 0.3);
-        ctx.lineTo(this.x + this.width * 0.75, this.y + this.fullHeight * 0.3);
+        ctx.moveTo(centerX, topY - this.fullHeight * 0.50);
+        ctx.lineTo(centerX - this.width * 0.22, topY - this.fullHeight * 0.10);
+        ctx.lineTo(centerX + this.width * 0.22, topY - this.fullHeight * 0.10);
         ctx.closePath();
         ctx.fill();
     }

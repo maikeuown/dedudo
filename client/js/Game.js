@@ -29,6 +29,9 @@ export default class Game {
         this.isLoading = false;
         this.inventoryTab = 'resources';
 
+        // Items in inventory (separate from equipment)
+        this.playerItems = [];  // Collected items like helmets
+
         this.lastTime = 0;
 
         this._keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, KeyQ: false };
@@ -38,9 +41,14 @@ export default class Game {
         this._ui = {
             hp: document.getElementById('hp'),
             maxHp: document.getElementById('maxHp'),
+            hpFill: document.getElementById('hpFill'),
             level: document.getElementById('level'),
             exp: document.getElementById('exp'),
             expToNext: document.getElementById('expToNext'),
+            expFill: document.getElementById('expFill'),
+            mana: document.getElementById('mana'),
+            maxMana: document.getElementById('maxMana'),
+            manaFill: document.getElementById('manaFill'),
             money: document.getElementById('money'),
             wood: document.getElementById('wood'),
             kills: document.getElementById('kills'),
@@ -212,9 +220,70 @@ export default class Game {
             } else if (drop.type === 'money') {
                 this.money += drop.amount;
                 this._addFloat(drop.x, drop.y - 20, `+${drop.amount}g`, '#ffd700');
+            } else if (drop.type === 'chest') {
+                // Chest drops - transforms into a helmet item when collected
+                const helmetItem = this._createHelmetFromChest(drop.itemId);
+                if (helmetItem) {
+                    this.player.addItem(helmetItem);
+                    this.playerItems.push(helmetItem);  // Also add to game's item list for inventory display
+                    this._addFloat(drop.x, drop.y - 30, `📦 ${helmetItem.name}!`, '#9c27b0', 18);
+                    
+                    // Add chest pickup particles
+                    for (let i = 0; i < 8; i++) {
+                        this.particles.push({
+                            x: drop.x + 15,
+                            y: drop.y + 15,
+                            vx: (Math.random() - 0.5) * 150,
+                            vy: -100 - Math.random() * 100,
+                            vy_gravity: 400,
+                            size: 4 + Math.random() * 3,
+                            color: '#ffd700',
+                            life: 0.8
+                        });
+                    }
+                }
             }
         }
         this.totalKills++;
+    }
+    
+    _createHelmetFromChest(itemId) {
+        // Define helmet items that can drop from chests
+        const helmets = {
+            'standard_helmet': {
+                id: 'standard_helmet',
+                name: 'Iron Helmet',
+                type: 'helmet',
+                icon: '🪖',
+                rarity: 'common',
+                bonusHp: 20,
+                defense: 2,
+                description: 'A sturdy iron helmet. +20 HP, +2 Defense'
+            },
+            'bronze_helmet': {
+                id: 'bronze_helmet',
+                name: 'Bronze Helmet',
+                type: 'helmet',
+                icon: '🛡️',
+                rarity: 'uncommon',
+                bonusHp: 35,
+                defense: 4,
+                description: 'A well-crafted bronze helmet. +35 HP, +4 Defense'
+            },
+            'steel_helmet': {
+                id: 'steel_helmet',
+                name: 'Steel Helmet',
+                type: 'helmet',
+                icon: '⚔️',
+                rarity: 'rare',
+                bonusHp: 50,
+                defense: 6,
+                description: 'A reinforced steel helmet. +50 HP, +6 Defense'
+            }
+        };
+        
+        // Return the helmet or a random one if not found
+        return helmets[itemId] || helmets['standard_helmet'];
     }
 
     gainExp(amount) {
@@ -235,11 +304,32 @@ export default class Game {
     _updateUI() {
         const u = this._ui;
         const p = this.player;
+        
+        // HP text and bar
         if (u.hp) u.hp.textContent = Math.max(0, Math.floor(p.hp));
         if (u.maxHp) u.maxHp.textContent = p.maxHp;
+        if (u.hpFill) {
+            const hpPercent = (p.hp / p.maxHp) * 100;
+            u.hpFill.style.width = `${hpPercent}%`;
+        }
+        
+        // Level
         if (u.level) u.level.textContent = this.level;
+        
+        // EXP text and bar
         if (u.exp) u.exp.textContent = this.exp;
         if (u.expToNext) u.expToNext.textContent = this.expToNext;
+        if (u.expFill) {
+            const expPercent = (this.exp / this.expToNext) * 100;
+            u.expFill.style.width = `${expPercent}%`;
+        }
+        
+        // Mana (static for now - can be extended later)
+        if (u.mana) u.mana.textContent = '80';
+        if (u.maxMana) u.maxMana.textContent = '80';
+        if (u.manaFill) u.manaFill.style.width = '100%';
+        
+        // Other stats
         if (u.money) u.money.textContent = this.money;
         if (u.wood) u.wood.textContent = this.wood;
         if (u.kills) u.kills.textContent = this.totalKills;
@@ -506,7 +596,7 @@ export default class Game {
         // Key hints
         ctx.font = '12px monospace';
         ctx.fillStyle = '#446688';
-        ctx.fillText('[E] Equip  [U] Use  [R] Resources', W/2, py + ph - 15);
+        ctx.fillText('[E] Equip  [U] Items  [R] Resources', W/2, py + ph - 15);
     }
 
     _drawResourcesTab(ctx, x, y, w, h) {
@@ -647,50 +737,160 @@ export default class Game {
         ctx.fillStyle = '#6688aa';
         ctx.font = '14px monospace';
         ctx.fillText('Press Q in-game to switch weapons', x + w/2, y + h - 30);
+        
+        // Equipment section for Helmet
+        this._drawEquipmentSection(ctx, x, y + 280, w, 140);
+    }
+    
+    _drawEquipmentSection(ctx, x, y, w, h) {
+        const slotW = 320;
+        const slotH = 100;
+        const sx = x + (w - slotW) / 2;
+        
+        ctx.textAlign = 'left';
+        
+        // Section title
+        ctx.fillStyle = '#00ddff';
+        ctx.font = 'bold 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛡️ EQUIPMENT SLOTS', x + w/2, y + 25);
+        
+        // Helmet slot
+        const helmetSlotX = sx;
+        const helmetSlotY = y + 40;
+        const helmet = this.player.equipment.helmet;
+        
+        // Slot background
+        const slotGrad = ctx.createLinearGradient(helmetSlotX, helmetSlotY, helmetSlotX + slotW, helmetSlotY);
+        if (helmet) {
+            slotGrad.addColorStop(0, '#2a1a3a');
+            slotGrad.addColorStop(1, '#1a0f2a');
+            ctx.strokeStyle = '#9c27b0';
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#9c27b0';
+        } else {
+            slotGrad.addColorStop(0, '#1a1a2a');
+            slotGrad.addColorStop(1, '#0f0f1a');
+            ctx.strokeStyle = '#444466';
+            ctx.shadowBlur = 0;
+        }
+        
+        ctx.fillStyle = slotGrad;
+        ctx.lineWidth = helmet ? 3 : 2;
+        ctx.beginPath();
+        ctx.roundRect(helmetSlotX, helmetSlotY, slotW, slotH, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        
+        if (helmet) {
+            // Equipped badge
+            ctx.fillStyle = '#9c27b0';
+            ctx.font = 'bold 11px monospace';
+            ctx.fillText('EQUIPPED', helmetSlotX + slotW - 70, helmetSlotY + 18);
+            
+            // Helmet icon
+            ctx.font = '42px monospace';
+            ctx.fillText(helmet.icon || '🪖', helmetSlotX + 55, helmetSlotY + slotH/2 + 14);
+            
+            // Helmet info
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px monospace';
+            ctx.fillText(helmet.name || 'Helmet', helmetSlotX + 100, helmetSlotY + 28);
+            
+            // Stats
+            ctx.fillStyle = '#4caf50';
+            ctx.font = '13px monospace';
+            if (helmet.bonusHp) {
+                ctx.fillText(`+${helmet.bonusHp} HP`, helmetSlotX + 100, helmetSlotY + 52);
+            }
+            if (helmet.defense) {
+                ctx.fillText(`+${helmet.defense} Defense`, helmetSlotX + 100, helmetSlotY + 72);
+            }
+            
+            // Unequip hint
+            ctx.fillStyle = '#8888aa';
+            ctx.font = '11px monospace';
+            ctx.fillText('Click to unequip', helmetSlotX + slotW - 100, helmetSlotY + slotH - 12);
+        } else {
+            // Empty slot message
+            ctx.fillStyle = '#666688';
+            ctx.font = '14px monospace';
+            ctx.fillText('Empty Helmet Slot', helmetSlotX + 100, helmetSlotY + slotH/2 + 6);
+            ctx.fillStyle = '#444466';
+            ctx.font = '11px monospace';
+            ctx.fillText('Find helmets from monster drops', helmetSlotX + 100, helmetSlotY + slotH/2 + 24);
+        }
     }
 
     _drawUseTab(ctx, x, y, w, h) {
-        // Empty slots for consumables (future feature)
-        const slots = [];
-        for (let i = 0; i < 12; i++) {
-            slots.push(null);
-        }
-
+        // Display collected items (helmets, etc.)
+        const items = this.playerItems || [];
+        
         const slotSize = 70;
         const gap = 15;
         const cols = 4;
-        const rows = 3;
+        const maxRows = 4;
         const totalW = cols * slotSize + (cols - 1) * gap;
-        const totalH = rows * slotSize + (rows - 1) * gap;
         const startX = x + (w - totalW) / 2;
-        const startY = y + (h - totalH) / 2 - 30;
+        const startY = y + 30;
 
         ctx.textAlign = 'center';
 
-        slots.forEach((item, i) => {
+        if (items.length === 0) {
+            // No items message
+            ctx.fillStyle = '#6688aa';
+            ctx.font = '16px monospace';
+            ctx.fillText('No items yet!', x + w/2, y + h/2);
+            ctx.font = '12px monospace';
+            ctx.fillStyle = '#445566';
+            ctx.fillText('Defeat monsters to find equipment', x + w/2, y + h/2 + 25);
+            return;
+        }
+
+        // Draw items in grid
+        items.forEach((item, i) => {
             const col = i % cols;
             const row = Math.floor(i / cols);
+            if (row >= maxRows) return;  // Limit visible rows
+            
             const sx = startX + col * (slotSize + gap);
             const sy = startY + row * (slotSize + gap);
 
-            // Empty slot
-            ctx.fillStyle = 'rgba(20, 30, 40, 0.8)';
-            ctx.strokeStyle = '#334455';
+            // Item slot background
+            const slotGrad = ctx.createLinearGradient(sx, sy, sx, sy + slotSize);
+            slotGrad.addColorStop(0, '#2a1a3a');
+            slotGrad.addColorStop(1, '#1a0f2a');
+            ctx.fillStyle = slotGrad;
+            
+            // Border color based on rarity
+            let borderColor = '#666688';
+            if (item.rarity === 'common') borderColor = '#888888';
+            else if (item.rarity === 'uncommon') borderColor = '#4caf50';
+            else if (item.rarity === 'rare') borderColor = '#2196f3';
+            
+            ctx.strokeStyle = borderColor;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.roundRect(sx, sy, slotSize, slotSize, 8);
             ctx.fill();
             ctx.stroke();
 
-            // Slot number
-            ctx.fillStyle = '#445566';
+            // Item icon
+            ctx.font = '32px monospace';
+            ctx.fillText(item.icon || '📦', sx + slotSize/2, sy + slotSize/2 + 10);
+
+            // Item name (truncated if too long)
             ctx.font = '10px monospace';
-            ctx.fillText(`${i + 1}`, sx + 8, sy + slotSize - 6);
+            ctx.fillStyle = '#aaccff';
+            const displayName = item.name.length > 10 ? item.name.substring(0, 9) + '…' : item.name;
+            ctx.fillText(displayName, sx + slotSize/2, sy + slotSize - 8);
         });
 
-        // Coming soon message
+        // Equip hint
         ctx.fillStyle = '#6688aa';
-        ctx.font = '16px monospace';
-        ctx.fillText('Consumables coming soon!', x + w/2, y + h - 40);
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Click an item to equip/unequip', x + w/2, y + h - 25);
     }
 }
