@@ -124,17 +124,41 @@ export default class Player {
     }
 
     _performAxeChop(trees) {
-        const reach = 82;
-        const ax = this.facingRight ? this.x + this.width + 10 : this.x - reach;
+        const reach = 70;
+        const ax = this.facingRight ? this.x + this.width : this.x - reach;
+        const ay = this.y;
+        
         for (const tree of trees) {
             if (tree.isChopped) continue;
-            if (Math.abs((ax) - (tree.x + tree.width/2)) < reach + tree.width/2 &&
-                Math.abs(this.y + 20 - (tree.y + tree.height/2)) < 100) {
-                
+            
+            // Check if tree is within range
+            const treeCenterX = tree.x + tree.width / 2;
+            const treeCenterY = tree.y + tree.height / 2;
+            const playerCenterY = this.y + this.height / 2;
+            
+            const dx = Math.abs(treeCenterX - ax);
+            const dy = Math.abs(treeCenterY - playerCenterY);
+            
+            if (dx < reach + tree.width / 2 && dy < 80) {
                 const chopped = tree.takeChopDamage(1);
                 if (chopped && window.gameInstance) {
-                    window.gameInstance.wood = (window.gameInstance.wood || 0) + 3 + Math.floor(tree.size);
-                    window.gameInstance._addFloat(tree.x + 30, tree.y - 40, '+3 🪵', '#8bc34a', 18);
+                    const woodGained = 3 + Math.floor(tree.size);
+                    window.gameInstance.wood = (window.gameInstance.wood || 0) + woodGained;
+                    window.gameInstance._addFloat(tree.x + tree.width/2, tree.y - 40, `+${woodGained} 🪵`, '#8bc34a', 18);
+                    
+                    // Add wood particles
+                    for (let i = 0; i < 5; i++) {
+                        window.gameInstance.particles.push({
+                            x: tree.x + tree.width/2,
+                            y: tree.y + tree.height/2,
+                            vx: (Math.random() - 0.5) * 200,
+                            vy: (Math.random() - 0.5) * 200 - 100,
+                            vy_gravity: 300,
+                            size: 3 + Math.random() * 3,
+                            color: '#8B5A2B',
+                            life: 0.6
+                        });
+                    }
                 }
                 break;
             }
@@ -228,9 +252,10 @@ export default class Player {
             ctx.rotate(swing);
         }
         if (isAxe) {
-            ctx.fillStyle = '#e0e0e0'; ctx.fillRect(0, -34, 14, 38);
-            ctx.fillStyle = '#555'; ctx.fillRect(10, -34, 8, 14);
-            ctx.fillStyle = '#5d4037'; ctx.fillRect(-6, 2, 10, 36);
+            // Smaller axe head
+            ctx.fillStyle = '#e0e0e0'; ctx.fillRect(0, -24, 10, 28);
+            ctx.fillStyle = '#555'; ctx.fillRect(7, -24, 6, 10);
+            ctx.fillStyle = '#5d4037'; ctx.fillRect(-4, 2, 8, 26);
         } else {
             ctx.fillStyle = '#e0e0e0'; ctx.fillRect(0,-20,6,28);
             ctx.fillStyle = '#90a4ae'; ctx.fillRect(0,-20,2,28);
