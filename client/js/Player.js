@@ -38,6 +38,14 @@ export default class Player {
 
         this.walkCycle = 0;
         this.color = '#ff6b6b';
+        
+        // Equipment slots
+        this.equipment = {
+            helmet: null  // Can hold helmet items
+        };
+        
+        // Inventory for items (separate from resources)
+        this.inventory = [];  // Array of item objects
     }
 
     update(platforms, monsters, trees, deltaTime) {
@@ -180,6 +188,83 @@ export default class Player {
     }
 
     heal(amount) { this.hp = Math.min(this.maxHp, this.hp + amount); }
+    
+    // Equip an item (returns true if successful)
+    equipItem(item, slot) {
+        if (!item || !this.equipment.hasOwnProperty(slot)) return false;
+        
+        // If something is already equipped, move it to inventory
+        if (this.equipment[slot]) {
+            this.inventory.push(this.equipment[slot]);
+        }
+        
+        // Equip the new item
+        this.equipment[slot] = { ...item };  // Copy item data
+        
+        // Apply stats from equipment
+        this._applyEquipmentStats();
+        return true;
+    }
+    
+    // Unequip an item from a slot (returns the item or null)
+    unequipItem(slot) {
+        if (!this.equipment[slot]) return null;
+        
+        const item = this.equipment[slot];
+        this.equipment[slot] = null;
+        
+        // Remove stats from unequipped item
+        this._applyEquipmentStats();
+        return item;
+    }
+    
+    // Add item to inventory
+    addItem(item) {
+        this.inventory.push(item);
+    }
+    
+    // Recalculate all equipment bonuses
+    _applyEquipmentStats() {
+        // Reset to base stats (base maxHp is 100 + level bonuses)
+        let bonusMaxHp = 0;
+        let bonusDefense = 0;
+        
+        // Helmet bonuses
+        if (this.equipment.helmet) {
+            if (this.equipment.helmet.bonusHp) bonusMaxHp += this.equipment.helmet.bonusHp;
+            if (this.equipment.helmet.defense) bonusDefense += this.equipment.helmet.defense;
+        }
+        
+        // Store bonuses for later use (damage reduction, etc.)
+        this.equipmentBonuses = {
+            maxHp: bonusMaxHp,
+            defense: bonusDefense
+        };
+        
+        // Apply HP bonus (heal if needed)
+        const oldMaxHp = this.maxHp;
+        this.maxHp = 100 + bonusMaxHp;  // Base 100 + equipment
+        if (this.maxHp > oldMaxHp) {
+            this.hp += (this.maxHp - oldMaxHp);  // Heal by the difference
+        } else if (this.hp > this.maxHp) {
+            this.hp = this.maxHp;
+        }
+    }
+
+    takeDamage(amount) {
+        if (this.isInvulnerable || this.isDead) return;
+        
+        // Apply defense reduction
+        const defense = this.equipmentBonuses?.defense || 0;
+        const reducedAmount = Math.max(1, amount - defense);
+        
+        this.hp = Math.max(0, this.hp - reducedAmount);
+        this.isInvulnerable = true;
+        this.invulnerableTime = this.invulnerableDuration;
+        this.vy = -200;
+        this.vx = this.facingRight ? -220 : 220;
+        if (this.hp <= 0) this.isDead = true;
+    }
 
     draw(ctx) {
         if (this.isDead) return;

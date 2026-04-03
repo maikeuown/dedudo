@@ -187,6 +187,16 @@ export default class Monster {
                 y: this.y + (Math.random() - 0.5) * 20
             });
         }
+        
+        // Chance to drop a Standard Little Chest (25% chance)
+        if (Math.random() < 0.25) {
+            this.drops.push({
+                type: 'chest',
+                itemId: 'standard_helmet',
+                x: this.x + (Math.random() - 0.5) * 20,
+                y: this.y
+            });
+        }
     }
 
     draw(ctx) {
