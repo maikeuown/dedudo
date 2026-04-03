@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Dedudo Idle RPG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a2a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: monospace;
+            overflow: hidden;
+        }
+        canvas { display: block; cursor: none; }
+
+        #ui {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 10, 30, 0.95);
+            padding: 14px 40px;
+            border-radius: 16px;
+            color: #0ff;
+            font-size: 15px;
+            z-index: 100;
+            border: 2px solid #0ff;
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+            display: flex;
+            gap: 45px;
+            align-items: center;
+            pointer-events: none;
+        }
+        #ui .stat { display: flex; flex-direction: column; align-items: center; min-width: 100px; }
+        #ui .label { font-size: 12px; color: #aaa; margin-bottom: 3px; }
+        #ui .value { font-size: 17px; font-weight: bold; color: #fff; }
+        #ui .bar-container {
+            width: 160px; height: 11px; background: #111;
+            border-radius: 6px; overflow: hidden; border: 1px solid #0ff; margin-top: 4px;
+        }
+        #ui .bar { height: 100%; border-radius: 6px; transition: width 0.3s ease; }
+        .hp-bar   { background: linear-gradient(90deg, #f44336, #ff6666); }
+        .exp-bar  { background: linear-gradient(90deg, #4caf50, #8bc34a); }
+        .mana-bar { background: linear-gradient(90deg, #2196f3, #64b5f6); }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div class="stat">
+            <div class="label">❤️ HP</div>
+            <div class="value"><span id="hp">100</span>/<span id="maxHp">100</span></div>
+            <div class="bar-container"><div id="hpFill" class="bar hp-bar" style="width:100%"></div></div>
+        </div>
+
+        <div class="stat">
+            <div class="label">⭐ LVL <span id="level">1</span></div>
+            <div class="value">EXP <span id="exp">0</span>/<span id="expToNext">100</span></div>
+            <div class="bar-container"><div id="expFill" class="bar exp-bar" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat">
+            <div class="label">🔷 MANA</div>
+            <div class="value"><span id="mana">80</span>/<span id="maxMana">80</span></div>
+            <div class="bar-container"><div id="manaFill" class="bar mana-bar" style="width:100%"></div></div>
+        </div>
+
+        <div class="stat">
+            <div class="value">💰 <span id="money">0</span>g</div>
+            <div class="value">🪵 Wood: <span id="wood">0</span></div>
+            <div class="value">⚔️ Kills: <span id="kills">0</span></div>
+        </div>
+
+        <div style="font-size:12px; color:#888; line-height:1.4; max-width:190px;">
+            ← → Move<br>
+            SPACE Jump<br>
+            Z/X Attack<br>
+            Q Switch Weapon (Sword/Axe)<br>
+            I Inventory
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
